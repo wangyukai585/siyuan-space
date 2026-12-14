@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('临时停用')}"></head>
+<body>
+<th:block th:replace="~{fragments :: header}"></th:block>
+<main class="wrap">
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+  <h1>临时停用</h1>
+
+  <form class="card" method="post" th:action="@{/admin/closures/add}">
+    <h2>设置停用</h2>
+    <div class="form-row">
+      <div class="field"><label>空间</label>
+        <select name="spaceId">
+          <option th:each="s : ${spaces}" th:value="${s.id}"
+                  th:text="${s.name} + '（' + ${s.location} + '）'"
+                  th:selected="${fSpaceId != null and fSpaceId == s.id}"></option>
+        </select>
+      </div>
+      <div class="field"><label>日期</label><input type="date" name="date" th:value="${fDate}" required></div>
+      <div class="field"><label>开始</label>
+        <select name="start">
+          <option th:each="t : ${timeOptions}" th:value="${t}" th:text="${t}" th:selected="${t == fStart}"></option>
+        </select>
+      </div>
+      <div class="field"><label>结束</label>
+        <select name="end">
+          <option th:each="t : ${timeOptions}" th:value="${t}" th:text="${t}" th:selected="${t == fEnd}"></option>
+        </select>
+      </div>
+      <div class="field grow"><label>原因（会通知给学生）</label>
+        <input type="text" name="reason" th:value="${fReason}" placeholder="如：投影仪故障维修" required>
+      </div>
+    </div>
+
+    <div class="banner" style="margin-top:14px" th:if="${preview != null}">
+      <th:block th:if="${!#lists.isEmpty(preview)}">
+        确认后将取消以下 <span th:text="${#lists.size(preview)}"></span> 个预约（不计学生违约），并使该时段的候补失效：
+        <table style="margin-top:6px">
+          <tr th:each="r : ${preview}">
+            <td class="num" th:text="'#' + ${r.id}"></td>
+            <td th:text="${r.user.name}"></td>
+            <td class="num" th:text="${#temporals.format(r.startTime, 'MM-dd HH:mm')} + '~' + ${#temporals.format(r.endTime, 'HH:mm')}"></td>
+            <td><span th:replace="~{fragments :: statusTag(${r.status.label})}"></span></td>
+          </tr>
+        </table>
+      </th:block>
+      <th:block th:if="${#lists.isEmpty(preview)}">该时段内没有预约会受影响。</th:block>
+    </div>
+
+    <div class="form-row" style="margin-top:14px">
+      <button class="btn ghost" name="step" value="preview">预览影响</button>
+      <button class="btn" name="step" value="confirm" onclick="return confirm('确定停用吗？相交的预约会被取消。')">确认停用</button>
+    </div>
+  </form>
+
+  <div class="card">
+    <h2>停用记录</h2>
+    <div class="empty" th:if="${#lists.isEmpty(closures)}">暂无停用记录。</div>
+    <table th:unless="${#lists.isEmpty(closures)}">
+      <tr><th>空间</th><th>停用时段</th><th>原因</th><th>操作人</th><th>操作</th></tr>
+      <tr th:each="c : ${closures}">
+        <td th:text="${c.space.name}"></td>
+        <td class="num" th:text="${#temporals.format(c.startTime, 'MM-dd HH:mm')} + '~' + ${#temporals.format(c.endTime, 'HH:mm')}"></td>
+        <td th:text="${c.reason}"></td>
+        <td th:text="${c.createdBy}"></td>
+        <td>
+          <form class="inline" method="post" th:action="@{/admin/closures/{id}/delete(id=${c.id})}">
+            <button class="btn small ghost">解除</button>
+          </form>
+        </td>
+      </tr>
+    </table>
+  </div>
+</main>
+</body>
+</html>

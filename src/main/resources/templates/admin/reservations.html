@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('预约总览')}"></head>
+<body>
+<th:block th:replace="~{fragments :: header}"></th:block>
+<main class="wrap">
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+  <h1>预约总览</h1>
+
+  <form class="card" method="get" th:action="@{/admin/reservations}">
+    <div class="form-row">
+      <div class="field"><label>日期</label><input type="date" name="date" th:value="${date}"></div>
+      <button class="btn">查看</button>
+    </div>
+  </form>
+
+  <div class="card">
+    <h2 th:text="${date} + ' 的预约（' + ${#lists.size(reservations)} + ' 条）'"></h2>
+    <div class="empty" th:if="${#lists.isEmpty(reservations)}">当天没有预约。</div>
+    <div class="table-scroll" th:unless="${#lists.isEmpty(reservations)}">
+      <table>
+        <tr><th>预约号</th><th>空间</th><th>时段</th><th>预约人</th><th>人数</th><th>状态</th><th>签到</th><th>结束</th></tr>
+        <tr th:each="r : ${reservations}">
+          <td class="num" th:text="'#' + ${r.id}"></td>
+          <td th:text="${r.space.name}"></td>
+          <td class="num" th:text="${#temporals.format(r.startTime, 'MM-dd HH:mm')} + '~' + ${#temporals.format(r.endTime, 'HH:mm')}"></td>
+          <td th:text="${r.user.name}"></td>
+          <td class="num" th:text="${r.people}"></td>
+          <td><span th:replace="~{fragments :: statusTag(${r.status.label})}"></span></td>
+          <td class="num" th:text="${r.checkinAt != null} ? ${#temporals.format(r.checkinAt, 'HH:mm')} : '—'"></td>
+          <td class="num" th:text="${r.checkoutAt != null} ? ${#temporals.format(r.checkoutAt, 'HH:mm')} : '—'"></td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 th:text="${date} + ' 的候补（' + ${#lists.size(entries)} + ' 条）'"></h2>
+    <div class="empty" th:if="${#lists.isEmpty(entries)}">当天没有候补。</div>
+    <table th:unless="${#lists.isEmpty(entries)}">
+      <tr><th>空间</th><th>时段</th><th>候补人</th><th>入队时间</th><th>状态</th><th>确认截止</th></tr>
+      <tr th:each="e : ${entries}">
+        <td th:text="${e.space.name}"></td>
+        <td class="num" th:text="${#temporals.format(e.startTime, 'MM-dd HH:mm')} + '~' + ${#temporals.format(e.endTime, 'HH:mm')}"></td>
+        <td th:text="${e.user.name}"></td>
+        <td class="num" th:text="${#temporals.format(e.joinedAt, 'MM-dd HH:mm')}"></td>
+        <td><span th:replace="~{fragments :: statusTag(${e.status.label})}"></span></td>
+        <td class="num" th:text="${e.status.name() == 'OFFERED' and e.offerUntil != null} ? ${#temporals.format(e.offerUntil, 'HH:mm')} : '—'"></td>
+      </tr>
+    </table>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('操作日志')}"></head>
+<body>
+<th:block th:replace="~{fragments :: header}"></th:block>
+<main class="wrap">
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+  <h1>操作日志</h1>
+  <div class="card">
+    <div class="hint" style="margin-bottom:10px">最近 100 条。日志只增不改，用于追查“谁在什么时候做了什么”。</div>
+    <div class="empty" th:if="${#lists.isEmpty(logs)}">暂无日志。</div>
+    <table th:unless="${#lists.isEmpty(logs)}">
+      <tr><th style="width:120px">时间</th><th style="width:100px">操作者</th><th style="width:130px">动作</th><th>详情</th></tr>
+      <tr th:each="l : ${logs}">
+        <td class="num" th:text="${#temporals.format(l.createdAt, 'MM-dd HH:mm')}"></td>
+        <td th:text="${l.actor}"></td>
+        <td th:text="${l.action}"></td>
+        <td th:text="${l.detail}"></td>
+      </tr>
+    </table>
+  </div>
+</main>
+</body>
+</html>

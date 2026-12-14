@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('个人中心')}"></head>
+<body>
+<th:block th:replace="~{fragments :: header}"></th:block>
+<main class="wrap">
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+  <h1>个人中心</h1>
+
+  <div class="stats">
+    <div class="stat"><div class="k">进行中的预约</div><div class="v"><span th:text="${#lists.size(activeReservations)}"></span> <small>/ 3 个</small></div></div>
+    <div class="stat"><div class="k">近 30 天违约分</div><div class="v"><span th:text="${points}"></span> <small>/ 满 4 分暂停 7 天</small></div></div>
+    <div class="stat"><div class="k">预约资格</div>
+      <div class="v" style="font-size:18px;padding-top:6px">
+        <span class="tag bad" th:if="${suspended}" th:text="'暂停至 ' + ${#temporals.format(currentUser.suspendedUntil, 'MM-dd HH:mm')}"></span>
+        <span class="tag ok" th:unless="${suspended}">正常</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>进行中的预约</h2>
+    <div class="empty" th:if="${#lists.isEmpty(activeReservations)}">暂无预约，去<a th:href="@{/}">查询空间</a>。</div>
+    <div class="table-scroll" th:unless="${#lists.isEmpty(activeReservations)}">
+      <table>
+        <tr><th>预约号</th><th>空间</th><th>时段</th><th>人数</th><th>状态</th><th>操作</th></tr>
+        <tr th:each="r : ${activeReservations}"
+            th:with="open=${r.checkinOpen(bookingProps.checkinBeforeMinutes)}, dead=${r.checkinDeadline(bookingProps.checkinAfterMinutes)}">
+          <td class="num" th:text="'#' + ${r.id}"></td>
+          <td><b th:text="${r.space.name}"></b><div class="hint" th:text="${r.space.location}"></div></td>
+          <td class="num" th:text="${#temporals.format(r.startTime, 'MM-dd HH:mm')} + '~' + ${#temporals.format(r.endTime, 'HH:mm')}"></td>
+          <td class="num" th:text="${r.people}"></td>
+          <td><span th:replace="~{fragments :: statusTag(${r.status.label})}"></span></td>
+          <td>
+            <th:block th:if="${r.status.name() == 'CONFIRMED'}">
+              <form class="inline" method="post" th:if="${!now.isBefore(open) and !now.isAfter(dead)}"
+                    th:action="@{/reservations/{id}/checkin(id=${r.id})}">
+                <input type="text" name="code" placeholder="门口签到码" required>
+                <button class="btn small">签到</button>
+              </form>
+              <span class="hint" th:unless="${!now.isBefore(open) and !now.isAfter(dead)}"
+                    th:text="${#temporals.format(open, 'HH:mm')} + '~' + ${#temporals.format(dead, 'HH:mm')} + ' 签到'"></span>
+              <form class="inline" method="post" th:if="${now.isBefore(r.startTime)}"
+                    th:action="@{/reservations/{id}/cancel(id=${r.id})}"
+                    onsubmit="return confirm('确定取消该预约吗？距开始不足 2 小时取消会记 1 分违约。')">
+                <button class="btn small danger">取消</button>
+              </form>
+            </th:block>
+            <form class="inline" method="post" th:if="${r.status.name() == 'IN_USE'}"
+                  th:action="@{/reservations/{id}/checkout(id=${r.id})}"
+                  onsubmit="return confirm('确定提前签退吗？')">
+              <button class="btn small ghost">签退</button>
+            </form>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>我的候补</h2>
+    <div class="empty" th:if="${#lists.isEmpty(entries)}">暂无候补记录。</div>
+    <div class="table-scroll" th:unless="${#lists.isEmpty(entries)}">
+      <table>
+        <tr><th>空间</th><th>时段</th><th>入队时间</th><th>状态</th><th>操作</th></tr>
+        <tr th:each="e : ${entries}">
+          <td><b th:text="${e.space.name}"></b></td>
+          <td class="num" th:text="${#temporals.format(e.startTime, 'MM-dd HH:mm')} + '~' + ${#temporals.format(e.endTime, 'HH:mm')}"></td>
+          <td class="num" th:text="${#temporals.format(e.joinedAt, 'MM-dd HH:mm')}"></td>
+          <td>
+            <span th:replace="~{fragments :: statusTag(${e.status.label})}"></span>
+            <div class="hint" th:if="${e.status.name() == 'OFFERED'}"
+                 th:text="'请在 ' + ${#temporals.format(e.offerUntil, 'HH:mm')} + ' 前确认'"></div>
+          </td>
+          <td>
+            <form class="inline" method="post" th:if="${e.status.name() == 'OFFERED'}"
+                  th:action="@{/waitlist/{id}/confirm(id=${e.id})}">
+              <button class="btn small">确认机会</button>
+            </form>
+            <form class="inline" method="post" th:if="${e.status.pending}"
+                  th:action="@{/waitlist/{id}/leave(id=${e.id})}">
+              <button class="btn small danger">退出</button>
+            </form>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>通知
+      <form class="inline" method="post" th:if="${unreadCount > 0}" th:action="@{/notifications/read}" style="margin-left:8px">
+        <button class="btn small ghost">全部标为已读</button>
+      </form>
+    </h2>
+    <div class="empty" th:if="${#lists.isEmpty(notifications)}">暂无通知。</div>
+    <table th:unless="${#lists.isEmpty(notifications)}">
+      <tr th:each="n : ${notifications}">
+        <td class="num hint" style="width:110px" th:text="${#temporals.format(n.createdAt, 'MM-dd HH:mm')}"></td>
+        <td><span class="tag bad" th:if="${!n.read}">新</span> <span th:text="${n.content}"></span></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>历史预约</h2>
+    <div class="empty" th:if="${#lists.isEmpty(pastReservations)}">暂无历史记录。</div>
+    <table th:unless="${#lists.isEmpty(pastReservations)}">
+      <tr><th>预约号</th><th>空间</th><th>时段</th><th>状态</th></tr>
+      <tr th:each="r : ${pastReservations}">
+        <td class="num" th:text="'#' + ${r.id}"></td>
+        <td th:text="${r.space.name}"></td>
+        <td class="num" th:text="${#temporals.format(r.startTime, 'MM-dd HH:mm')} + '~' + ${#temporals.format(r.endTime, 'HH:mm')}"></td>
+        <td><span th:replace="~{fragments :: statusTag(${r.status.label})}"></span></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>违约记录</h2>
+    <div class="empty" th:if="${#lists.isEmpty(penalties)}">没有违约记录，继续保持。</div>
+    <th:block th:unless="${#lists.isEmpty(penalties)}">
+      <table>
+        <tr><th>时间</th><th>原因</th><th>分数</th><th>状态</th></tr>
+        <tr th:each="p : ${penalties}">
+          <td class="num" th:text="${#temporals.format(p.createdAt, 'MM-dd HH:mm')}"></td>
+          <td th:text="${p.reason} + '（' + ${p.reservation.space.name} + '）'"></td>
+          <td class="num" th:text="${p.points}"></td>
+          <td>
+            <span class="tag mute" th:if="${p.revoked}">已撤销</span>
+            <span class="tag bad" th:unless="${p.revoked}">有效</span>
+          </td>
+        </tr>
+      </table>
+      <div class="hint" style="margin-top:8px">如因网络、设备故障被误记，请联系管理员核实后撤销。</div>
+    </th:block>
+  </div>
+</main>
+</body>
+</html>

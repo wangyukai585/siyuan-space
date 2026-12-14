@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · 思源Space'">思源Space</title>
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+
+<!-- 顶部导航栏与演示时钟条 -->
+<th:block th:fragment="header">
+  <th:block th:if="${currentUser != null}">
+    <nav class="nav">
+      <span class="logo">思源Space<small>校园学习空间预约与候补系统</small></span>
+      <div class="links">
+        <th:block th:if="${currentUser.admin}">
+          <a th:href="@{/admin/reservations}" th:classappend="${currentPath == '/admin/reservations'} ? ' on'">预约总览</a>
+          <a th:href="@{/admin/spaces}" th:classappend="${currentPath.startsWith('/admin/spaces')} ? ' on'">空间管理</a>
+          <a th:href="@{/admin/closures}" th:classappend="${currentPath.startsWith('/admin/closures')} ? ' on'">临时停用</a>
+          <a th:href="@{/admin/penalties}" th:classappend="${currentPath.startsWith('/admin/penalties')} ? ' on'">违约处理</a>
+          <a th:href="@{/admin/logs}" th:classappend="${currentPath.startsWith('/admin/logs')} ? ' on'">操作日志</a>
+        </th:block>
+        <th:block th:unless="${currentUser.admin}">
+          <a th:href="@{/}" th:classappend="${currentPath == '/'} ? ' on'">查询空间</a>
+          <a th:href="@{/me}" th:classappend="${currentPath == '/me'} ? ' on'">个人中心
+            <span class="dot" th:if="${unreadCount > 0}" th:text="${unreadCount}"></span>
+          </a>
+        </th:block>
+      </div>
+      <span class="who">
+        <span th:text="${currentUser.name}"></span>（<span th:text="${currentUser.role.label}"></span>） ·
+        <a th:href="@{/logout}">退出</a>
+      </span>
+    </nav>
+
+    <div class="clockbar">
+      <span>系统时间 <b th:text="${#temporals.format(now, 'yyyy-MM-dd HH:mm')}"></b></span>
+      <span class="sim" th:if="${clockOffset != 0}" th:text="'模拟时间：已拨快 ' + ${clockOffset} + ' 分钟'"></span>
+      <form th:if="${currentUser.admin}" method="post" th:action="@{/admin/clock}">
+        演示时钟：拨快 <input type="number" name="minutes" min="1" value="30"> 分钟
+        <button class="btn small ghost" name="action" value="advance">确定</button>
+        <button class="btn small ghost" name="action" value="reset">恢复真实时间</button>
+      </form>
+    </div>
+  </th:block>
+</th:block>
+
+<!-- 服务端 Flash 提示消息 -->
+<th:block th:fragment="flash">
+  <div class="flash success" th:if="${flashSuccess != null}" th:text="${flashSuccess}"></div>
+  <div class="flash error" th:if="${flashError != null}" th:text="${flashError}"></div>
+</th:block>
+
+<!-- 状态彩色标签 -->
+<span th:fragment="statusTag(label)" class="tag"
+      th:classappend="${label == '使用中' or label == '已转正' or label == '可预约'} ? ' ok'
+        : (${label == '已确认' or label == '排队中'} ? ' info'
+        : (${label == '管理员取消' or label == '待确认' or label == '可候补'} ? ' warn'
+        : (${label == '未签到释放'} ? ' bad' : ' mute')))"
+      th:text="${label}"></span>
+
+</body>
+</html>

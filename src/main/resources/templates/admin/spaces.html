@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('空间管理')}"></head>
+<body>
+<th:block th:replace="~{fragments :: header}"></th:block>
+<main class="wrap">
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+  <h1>空间管理</h1>
+
+  <form class="card" method="post" th:action="@{/admin/spaces/save}">
+    <h2 th:text="${editing != null} ? ('修改空间：' + ${editing.name}) : '新增空间'"></h2>
+    <input type="hidden" name="spaceId" th:if="${editing != null}" th:value="${editing.id}">
+    <div class="form-row">
+      <div class="field"><label>名称</label><input type="text" name="name" th:value="${editing != null} ? ${editing.name} : ''" required></div>
+      <div class="field"><label>校区</label><input type="text" name="campus" th:value="${editing != null} ? ${editing.campus} : '闵行校区'" required></div>
+      <div class="field"><label>楼宇</label><input type="text" name="building" th:value="${editing != null} ? ${editing.building} : ''" required></div>
+      <div class="field"><label>房间号</label><input type="text" name="roomNo" th:value="${editing != null} ? ${editing.roomNo} : ''" style="width:90px" required></div>
+      <div class="field"><label>容量</label><input type="number" name="capacity" min="1" th:value="${editing != null} ? ${editing.capacity} : 4" style="width:80px" required></div>
+      <div class="field"><label>开放</label>
+        <select name="openTime">
+          <option th:each="t : ${timeOptions}" th:value="${t}" th:text="${t}"
+                  th:selected="${t == (editing != null ? editing.openTime : '08:00')}"></option>
+        </select>
+      </div>
+      <div class="field"><label>关闭</label>
+        <select name="closeTime">
+          <option th:each="t : ${timeOptions}" th:value="${t}" th:text="${t}"
+                  th:selected="${t == (editing != null ? editing.closeTime : '22:00')}"></option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row" style="margin-top:12px">
+      <label class="check"><input type="checkbox" name="hasProjector" th:checked="${editing != null and editing.hasProjector}"> 有投影</label>
+      <label class="check"><input type="checkbox" name="allowDiscussion" th:checked="${editing != null and editing.allowDiscussion}"> 可讨论</label>
+      <div class="field grow"><label>使用规则</label><input type="text" name="rules" th:value="${editing != null} ? ${editing.rules} : ''"></div>
+      <button class="btn">保存</button>
+      <a class="btn ghost" th:if="${editing != null}" th:href="@{/admin/spaces}">放弃修改</a>
+    </div>
+  </form>
+
+  <div class="card">
+    <h2 th:text="'全部空间（' + ${#lists.size(spaces)} + ' 间）'"></h2>
+    <div class="table-scroll">
+      <table>
+        <tr><th>名称</th><th>位置</th><th>容量</th><th>设备</th><th>开放时间</th><th>签到码</th><th>状态</th><th>操作</th></tr>
+        <tr th:each="s : ${spaces}">
+          <td><b th:text="${s.name}"></b></td>
+          <td th:text="${s.location}"></td>
+          <td class="num" th:text="${s.capacity}"></td>
+          <td th:text="${(s.hasProjector ? '投影' : '—') + (s.allowDiscussion ? ' · 可讨论' : ' · 静音')}"></td>
+          <td class="num" th:text="${s.openTime} + '~' + ${s.closeTime}"></td>
+          <td class="num" th:text="${s.checkinCode}"></td>
+          <td>
+            <span class="tag ok" th:if="${s.active}">启用</span>
+            <span class="tag mute" th:unless="${s.active}">长期停用</span>
+          </td>
+          <td>
+            <a class="btn small ghost" th:href="@{/admin/spaces(edit=${s.id})}">修改</a>
+            <form class="inline" method="post" th:action="@{/admin/spaces/{id}/toggle(id=${s.id})}">
+              <button class="btn small ghost" th:text="${s.active} ? '停用' : '启用'"></button>
+            </form>
+            <form class="inline" method="post" th:action="@{/admin/spaces/{id}/delete(id=${s.id})}"
+                  onsubmit="return confirm('确定删除该空间吗？')">
+              <button class="btn small danger">删除</button>
+            </form>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <div class="hint" style="margin-top:8px">签到码张贴在房间门口，学生到场后输入它完成签到。有未结束预约的空间不能直接停用或删除，需先用“临时停用”处理。</div>
+  </div>
+</main>
+</body>
+</html>

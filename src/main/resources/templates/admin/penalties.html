@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('违约处理')}"></head>
+<body>
+<th:block th:replace="~{fragments :: header}"></th:block>
+<main class="wrap">
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+  <h1>违约处理</h1>
+  <div class="card">
+    <div class="hint" style="margin-bottom:10px">规则：距开始不足 2 小时取消记 1 分，未签到记 2 分；近 30 天累计 4 分暂停预约资格 7 天。确属网络、设备等故障造成的误记，可填写依据后撤销，系统会重新计算分数和资格。</div>
+    <div class="empty" th:if="${#lists.isEmpty(penalties)}">暂无违约记录。</div>
+    <div class="table-scroll" th:unless="${#lists.isEmpty(penalties)}">
+      <table>
+        <tr><th>时间</th><th>学生</th><th>原因</th><th>相关预约</th><th>分数</th><th>状态 / 操作</th></tr>
+        <tr th:each="p : ${penalties}">
+          <td class="num" th:text="${#temporals.format(p.createdAt, 'MM-dd HH:mm')}"></td>
+          <td th:text="${p.user.name}"></td>
+          <td th:text="${p.reason}"></td>
+          <td>
+            <span th:text="${p.reservation.space.name}"></span>
+            <span class="num" th:text="${#temporals.format(p.reservation.startTime, 'MM-dd HH:mm')} + '~' + ${#temporals.format(p.reservation.endTime, 'HH:mm')}"></span>
+          </td>
+          <td class="num" th:text="${p.points}"></td>
+          <td>
+            <th:block th:if="${p.revoked}">
+              <span class="tag mute">已撤销</span>
+              <span class="hint" th:text="'依据：' + ${p.revokeNote}"></span>
+            </th:block>
+            <form class="inline" method="post" th:unless="${p.revoked}"
+                  th:action="@{/admin/penalties/{id}/revoke(id=${p.id})}">
+              <input type="text" name="note" placeholder="撤销依据" style="width:180px" required>
+              <button class="btn small danger">撤销</button>
+            </form>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</main>
+</body>
+</html>
