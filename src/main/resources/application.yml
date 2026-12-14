@@ -1,0 +1,44 @@
+server:
+  port: 5050
+
+spring:
+  application:
+    name: siyuan-space
+
+  # H2 文件模式 + PostgreSQL 兼容模式：
+  # 1. 数据保存在项目根目录下的 data/siyuan.mv.db，重启不丢失；
+  # 2. 原生支持 SELECT ... FOR UPDATE 行级悲观锁，改两行配置即可无缝切到 PostgreSQL。
+  datasource:
+    url: jdbc:h2:file:./data/siyuan;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  thymeleaf:
+    cache: false
+
+# 业务规则集中配置（对应《软件需求规约》BR-02 ~ BR-08）
+siyuan:
+  booking:
+    slot-minutes: 30
+    min-duration-minutes: 30
+    max-duration-minutes: 240
+    max-advance-days: 7
+    max-active-reservations: 3
+    free-cancel-hours: 2
+    late-cancel-points: 1
+    no-show-points: 2
+    checkin-before-minutes: 10
+    checkin-after-minutes: 15
+    offer-minutes: 10
+    penalty-window-days: 30
+    suspend-threshold: 4
+    suspend-days: 7
