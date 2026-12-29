@@ -1,10 +1,10 @@
-"""生成 Java 重构版设计文档中的 12 张 UML 图（draw.io 格式），并导出为 PNG。
+"""生成思源Space 设计文档中的 11 张标准 UML 图（draw.io 格式），并导出为 PNG。
 
-图中的类名、方法名、枚举名与 Spring Boot / JPA 代码严格一致。
+图中的类名、方法名、枚举名与源码严格一致。
 生成的 .drawio 文件可用 draw.io 桌面版打开继续手工调整。
 
 用法：python3 scripts/make_diagrams.py
-输出：docs/diagrams/*.drawio 和同名 *.png
+输出：docs/diagrams/01~11*.drawio 和同名 *.png
 """
 
 import subprocess
@@ -83,7 +83,7 @@ def use_case_diagram():
     d = Diagram("01-用例图")
     actor = "shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontSize=13;" + BLUE
     oval = "ellipse;" + FONT + BLUE
-    d.node("思源Space· 校园学习空间预约与候补系统", 200, 20, 640, 800,
+    d.node("思源Space · 校园学习空间预约与候补系统", 200, 20, 640, 800,
            "rounded=0;verticalAlign=top;fontStyle=1;fontSize=14;html=1;fillColor=none;strokeColor=#6B7684;spacingTop=6;")
 
     student = d.node("学生", -140, 300, 40, 80, actor)
@@ -251,7 +251,7 @@ def sequence_diagram(name, lifelines, steps, spacing=195):
             d.node(label, x - 75, 30, 150, 40, "rounded=0;fontStyle=1;" + FONT + BLUE)
         d.line(x, 92 if i == 0 else 70, x, bottom, style="dashed=1;endArrow=none;strokeColor=#6B7684;")
 
-    left, right = min(x_of.values()) - 60, max(x_of.values()) + 90
+    left, right = min(x_of.values()) - 60, max(x_of.values()) + 125
     for frame in frames:
         d.node(frame["kind"], left, frame["y"], right - left, frame["bottom"] - frame["y"],
                "shape=umlFrame;width=44;height=20;fontSize=11;html=1;fillColor=#F5F6F8;strokeColor=#6B7684;")
@@ -313,7 +313,7 @@ def sequence_diagrams():
         ("call", "b", "w", "allocate(spaceId)  候补递补"),
         ("call", "w", "db", "按 joinedAt 读取 WAITING 队列"),
         ("frame", "loop", "对每条候补"),
-        ("self", "w", "资格合格且目标时段完全空闲？（确认期 10 分钟）"),
+        ("self", "w", "资格合格且时段空闲？（确认期 10 分钟）"),
         ("call", "w", "db", "可满足：改为 OFFERED、flush 并通知"),
         ("end",),
         ("call", "b", "db", "事务提交（取消、记分、递补原子生效）"),
@@ -352,6 +352,7 @@ def sequence_diagrams():
         ("self", "b", "校验：开始前 10 分钟 ≤ 现在 ≤ 开始后 15 分钟"),
         ("frame", "alt", "校验通过"),
         ("call", "b", "db", "状态改为 IN_USE，记录 checkinAt 并提交"),
+        ("ret", "b", "r", "签到成功"),
         ("ret", "r", "u", "提示“签到成功”"),
         ("else", "签到码错误或不在签到窗口"),
         ("ret", "b", "r", "抛出 BizException（原因）"),
@@ -437,171 +438,9 @@ def state_diagrams():
     d.save()
 
 
-def architecture_diagram():
-    d = Diagram("12-系统架构图")
-    layer = "rounded=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=13;html=1;"
-    box = "rounded=1;" + FONT
-    arrow = "endArrow=block;endSize=6;labelBackgroundColor=#FFFFFF;"
-
-    browser = d.node("浏览器（学生 / 管理员）\nHTML 页面 + CSS（Thymeleaf 服务端渲染）", 300, 10, 360, 50, box + GREY)
-    l1 = d.node("控制层 web（Spring MVC）：拦截器鉴权与惰性清理、参数绑定、视图渲染", 40, 110, 880, 115, layer + BLUE)
-    l2 = d.node("服务层 service：全部业务规则、@Transactional 事务边界与行级悲观锁编排", 40, 275, 880, 200, layer + GREEN)
-    l3 = d.node("持久层 repository + 领域层 domain（Spring Data JPA / Hibernate）", 40, 525, 880, 115, layer + ORANGE)
-    database = d.node("H2 关系型数据库（PostgreSQL 兼容模式）\ndata/yanwei.mv.db · 支持 SELECT FOR UPDATE", 280, 690, 400, 54,
-                      "shape=cylinder3;boundedLbl=1;size=10;" + FONT + GREY)
-
-    for i, text in enumerate(["AuthController\n登录 / 退出", "StudentController\n查询、预约、候补、签到、个人中心",
-                              "AdminController\n空间、停用、违约、日志、演示时钟", "AppInterceptor & Advice\n惰性清理、权限拦截、全局模型"]):
-        d.node(text, 60 + i * 215, 152, 195, 56, box + "fillColor=#FFFFFF;strokeColor=#1D5C8F;")
-    names = ["AuthService", "SpaceService", "BookingService", "WaitlistService",
-             "CreditService", "ClosureService", "TaskService", "RuleChecker（规则检查）"]
-    for i, text in enumerate(names):
-        d.node(text, 60 + (i % 4) * 215, 315 + (i // 4) * 62, 195, 44, box + "fillColor=#FFFFFF;strokeColor=#1F7A4D;")
-    d.node("基础设施 config/exception：BookingProperties（强类型配置）、AppClock（可调时钟）、PasswordUtil、BizException",
-           60, 442, 840, 24, "text;html=1;fontSize=11;align=left;verticalAlign=middle;")
-    for i, text in enumerate(["User / Role", "Space（悲观锁粒度）", "Reservation / Status", "WaitlistEntry / Status",
-                              "Penalty", "Closure", "Notification", "AuditLog / Setting"]):
-        d.node(text, 60 + (i % 4) * 215, 562 + (i // 4) * 36, 195, 28, box + "fillColor=#FFFFFF;strokeColor=#A8610B;")
-
-    d.link(browser, l1, "HTTP 请求 / 响应", arrow)
-    d.link(l1, l2, "调用 Service；捕获 BizException 展示提示", arrow)
-    d.link(l2, l3, "调用 JpaRepository（含 @Lock 悲观写锁）", arrow)
-    d.link(l3, database, "JDBC / SQL", arrow)
-    d.save()
-
-
-def extra_engineering_diagrams():
-    box = "rounded=1;" + FONT
-    arrow = "endArrow=block;endSize=6;labelBackgroundColor=#FFFFFF;"
-    dash = "dashed=1;endArrow=open;endSize=7;labelBackgroundColor=#FFFFFF;"
-
-    # 13. 核心业务闭环流程图（需求规约）
-    d = Diagram("13-核心业务闭环流程图")
-    q = d.node("1. 条件查询空间\n（UC-02）", 40, 140, 150, 56, box + BLUE)
-    bk = d.node("2. 创建预约\n（UC-03 · 自动确认）", 260, 60, 170, 56, box + GREEN)
-    wl = d.node("加入候补队列\n（UC-05 · 按入队排序）", 260, 220, 170, 56, box + ORANGE)
-    ci = d.node("3. 门口签到码签到\n（UC-08 · 前10~后15分）", 510, 60, 180, 56, box + GREEN)
-    co = d.node("4. 提前签退 / 到点结束\n（UC-09 / UC-11）", 770, 60, 175, 56, box + GREY)
-    ns = d.node("取消 / 未签到释放\n（UC-04 / UC-10）", 510, 220, 180, 56, box + ORANGE)
-    cr = d.node("违约记分与暂停\n（迟取消1分 / 未签2分\n30天满4分暂停7天）", 770, 220, 175, 72, box + "fillColor=#FDECEC;strokeColor=#B42318;")
-    cl = d.node("管理员临时停用\n（UC-13 · 取消预约不扣分）", 510, 340, 210, 52, box + GREY)
-    rv = d.node("管理员撤销误记违约\n（UC-14 · 重算资格）", 770, 340, 175, 52, box + BLUE)
-
-    d.link(q, bk, "可预约", arrow)
-    d.link(q, wl, "已被占用\n(距开始≥10分)", arrow)
-    d.link(bk, ci, "按时到场", arrow)
-    d.link(ci, co, "正常使用", arrow)
-    d.link(bk, ns, "主动取消 / 超时未签", arrow)
-    d.link(ns, cr, "触发记分", arrow)
-    d.link(ns, wl, "同事务递补\n(10分钟确认期)", arrow)
-    d.link(wl, bk, "确认转正\n(UC-07)", dash)
-    d.link(cl, ns, "停用清理占用", dash)
-    d.link(rv, cr, "撤销并恢复", dash)
-    d.save()
-
-    # 14. 并发悲观锁对比图（设计模型）
-    d = Diagram("14-并发悲观锁对比图")
-    d.node("场景 A：10 名学生同时抢订同一间房（研讨室 A · 14:00~16:00）", 40, 20, 860, 30,
-           "rounded=0;fontStyle=1;align=left;spacingLeft=10;" + FONT + BLUE)
-    t1 = d.node("线程 1（学生 1）", 50, 75, 130, 38, box + GREEN)
-    t2 = d.node("线程 2..10（学生 2..10）", 50, 150, 155, 38, box + ORANGE)
-    lock = d.node("数据库行级悲观写锁\nSELECT * FROM spaces\nWHERE id = A FOR UPDATE", 260, 95, 220, 68, box + BLUE)
-    ok = d.node("查空闲 → 通过 → 写入预约\n事务提交并释放行锁\n（严格 1 人成功）", 550, 65, 290, 58, box + GREEN)
-    rej = d.node("阻塞等待锁释放 → 重新查空闲\n发现已被占用 → 抛 BizException\n（其余 9 人安全拒绝，无重复预约）", 550, 145, 290, 58, box + "fillColor=#FDECEC;strokeColor=#B42318;")
-    d.link(t1, lock, "先获得行锁", arrow)
-    d.link(t2, lock, "排队等待", dash)
-    d.link(lock, ok, "执行", arrow)
-    d.link(lock, rej, "锁释放后进入", arrow)
-
-    d.node("场景 B：不同房间并发预约（细粒度锁优势：相比单进程全局锁不互堵）", 40, 240, 860, 30,
-           "rounded=0;fontStyle=1;align=left;spacingLeft=10;" + FONT + GREEN)
-    ra = d.node("线程 A 预约研讨室 A", 50, 295, 160, 38, box + BLUE)
-    la = d.node("锁定 spaces.id = A", 280, 295, 180, 38, box + BLUE)
-    da = d.node("并行提交成功", 550, 295, 160, 38, box + GREEN)
-    rb = d.node("线程 B 预约研讨室 B", 50, 355, 160, 38, box + BLUE)
-    lb = d.node("锁定 spaces.id = B", 280, 355, 180, 38, box + BLUE)
-    db_ = d.node("并行提交成功（互不阻塞）", 550, 355, 200, 38, box + GREEN)
-    d.link(ra, la, "", arrow)
-    d.link(la, da, "", arrow)
-    d.link(rb, lb, "", arrow)
-    d.link(lb, db_, "", arrow)
-    d.save()
-
-    # 15. 请求处理链路图（设计模型 + 代码精读指南）
-    d = Diagram("15-请求处理链路图")
-    n1 = d.node("1. 浏览器\n发起 HTTP 请求", 30, 80, 130, 56, box + GREY)
-    n2 = d.node("2. AppInterceptor\n① 惰性清理到期任务\n② 加载 Session 用户\n③ 拦截未登录与越权", 200, 62, 175, 92, box + BLUE)
-    n3 = d.node("3. Controller\n解析表单参数\n调用 Service\n捕获 BizException", 415, 62, 160, 92, box + BLUE)
-    n4 = d.node("4. Service\n@Transactional 事务\nfindByIdForUpdate 加锁\nRuleChecker 规则校验", 615, 62, 185, 92, box + GREEN)
-    n5 = d.node("5. Repository / H2\n执行 SQL 读写\n提交或回滚事务", 840, 62, 150, 92, box + ORANGE)
-    n6 = d.node("6. GlobalModelAdvice + Thymeleaf\n注入系统时间 / 未读通知数 → 渲染中文 HTML 或重定向", 260, 210, 520, 52, box + GREY)
-    d.link(n1, n2, "请求进入", arrow)
-    d.link(n2, n3, "放行", arrow)
-    d.link(n3, n4, "业务调用", arrow)
-    d.link(n4, n5, "持久化", arrow)
-    d.link(n3, n6, "返回视图名 / Redirect", arrow)
-    d.link(n6, n1, "HTML 响应", dash)
-    d.save()
-
-    # 16. 测试分层与验证体系图（测试报告）
-    d = Diagram("16-测试分层与验证体系图")
-    l1 = d.node("L4 · Web 端到端测试（MockMvc）\nConcurrencyAndWebTest + WebControllerFlowTest：覆盖登录、越权拦截、学生与管理端全量表单流、演示时钟",
-                80, 30, 760, 58, box + BLUE)
-    l2 = d.node("L3 · 多线程并发压测（ExecutorService + CountDownLatch）\n10 线程同一瞬间抢订研讨室 A，验证数据库悲观锁严格保证 1 人成功、9 人冲突",
-                80, 115, 760, 58, box + ORANGE)
-    l3 = d.node("L2 · 跨服务状态联动集成测试（SpringBootTest）\nWaitlistServiceTest + CreditClosureSpaceTest：递补、超时顺延、满 4 分暂停与撤销、临时停用",
-                80, 200, 760, 58, box + GREEN)
-    l4 = d.node("L1 · 核心业务规则与边界值测试（AppClock.fixAt）\nBookingServiceTest：半点粒度、7 天上限、恰好 2 小时免费/晚 1 秒迟取消、签到窗口闭区间",
-                80, 285, 760, 58, box + GREEN)
-    base = d.node("测试基础设施：BaseIntegrationTest（每用例重置 H2 内存库 + 固定时钟）  |  JaCoCo 0.8.12（自动采集行与分支覆盖率）",
-                  80, 370, 760, 44, box + GREY)
-    d.link(l1, base, "", "endArrow=none;strokeColor=#CBD5E1;")
-    d.save()
-
-    # 17. JaCoCo 覆盖率统计图（测试报告）
-    d = Diagram("17-JaCoCo覆盖率统计图")
-    d.node("JaCoCo 自动化测试行覆盖率统计（22/22 测试通过 · 总行覆盖率 92.0%）", 40, 15, 760, 34,
-           "rounded=0;fontStyle=1;fontSize=13;align=center;" + FONT + BLUE)
-    bars = [
-        ("com.yanwei.domain.enums", 100.0, "40 / 40", GREEN),
-        ("com.yanwei.exception", 100.0, "2 / 2", GREEN),
-        ("com.yanwei.service（核心业务）", 93.8, "495 / 528", GREEN),
-        ("com.yanwei.config", 92.5, "123 / 133", BLUE),
-        ("com.yanwei.domain.entity", 91.6, "174 / 190", BLUE),
-        ("com.yanwei.web（控制器与拦截器）", 88.2, "240 / 272", BLUE),
-        ("总计（含启动入口）", 92.0, "1075 / 1168", ORANGE),
-    ]
-    max_w = 420
-    for i, (label, pct, detail, color) in enumerate(bars):
-        y = 70 + i * 44
-        d.node(label, 40, y, 240, 30, "text;align=right;verticalAlign=middle;fontSize=12;html=1;fontStyle=1;")
-        d.node("", 295, y + 3, max_w, 24, "rounded=1;fillColor=#F1F5F9;strokeColor=#CBD5E1;")
-        bw = int(max_w * pct / 100.0)
-        d.node(f"{pct:.1f}%", 295, y + 3, bw, 24,
-               "rounded=1;fontSize=11;fontStyle=1;fontColor=#1F2A37;html=1;" + color)
-        d.node(detail + " 行", 725, y, 90, 30, "text;align=left;verticalAlign=middle;fontSize=11;html=1;fontColor=#475569;")
-    d.save()
-
-    # 18. 人机协作分工与演进图（人机协作开发经验报告）
-    d = Diagram("18-人机协作分工与演进图")
-    s1 = d.node("阶段一：需求启发与建模\n（V1.0 · 19 用例）\n人：选题、提示策略设计、定稿\nAI：追问边界、反例校验、起草", 30, 40, 245, 110, box + GREY)
-    s2 = d.node("阶段二：范围收敛与原型验证\n（V2.0 原型 · 17 用例）\n人：提出降复杂度与可解释约束\nAI：Flask 快速原型与规则验证", 335, 40, 245, 110, box + ORANGE)
-    s3 = d.node("阶段三：Java 工程化重构\n（V2.0-Java · 最终交付）\n人：定 Java 栈、隔离环境、审阅\nAI：Spring Boot/JPA 编码、压测、文档", 640, 40, 260, 110, box + GREEN)
-    d.link(s1, s2, "收敛范围", arrow)
-    d.link(s2, s3, "工程升级", arrow)
-
-    human = d.node("人的核心职责（决策与把关）\n• 明确目标、范围与“不要什么”\n• 决策架构取舍（如行级悲观锁、免 Vue）\n• 逐项核验测试、覆盖率与文档一致性", 30, 195, 415, 100, box + BLUE)
-    ai = d.node("AI 的核心职责（执行与同步）\n• 在隔离环境内完成分层编码与中文注释\n• 编写边界、并发与 MockMvc 自动化测试\n• 同步维护 18 张 UML/示意图与 4 份报告", 485, 195, 415, 100, box + GREEN)
-    d.link(human, ai, "约束与评审意见", arrow)
-    d.link(ai, human, "可运行代码与实测证据", dash)
-    d.save()
-
-
 if __name__ == "__main__":
     use_case_diagram()
     entity_class_diagram()
     service_class_diagram()
     sequence_diagrams()
     state_diagrams()
-    architecture_diagram()
-    extra_engineering_diagrams()
